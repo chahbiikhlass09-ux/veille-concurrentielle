@@ -1,9 +1,9 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
-from common.models  import RawIngestionItem
-from processing.cleaner import clean_text
-from processing.deduplicator import canonicalize_url
+from src.common.models  import RawIngestionItem
+from src.processing.cleaner import clean_text
+from src.processing.deduplicator import canonicalize_url
 
 
 @dataclass

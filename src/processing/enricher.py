@@ -1,11 +1,15 @@
-import re
+﻿import re
 from datetime import datetime, timezone
-from common.models import ProcessedBundle
-from processing.classifier import ClassificationResult
-from processing.integrator import IntegratedRecord
 
+from src.common.models import ProcessedBundle
+from src.processing.classifier import ClassificationResult
+from src.processing.integrator import IntegratedRecord
+from src.processing.nlp import extract_entities
+
+# \u20ac = symbole euro
 PRICE_PATTERN = re.compile(
-    r"(?:\$\s?\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?\s?(?:€|USD|EUR|MAD|\$))",
+    r"(?:[$\u20ac]\s?\d+(?:[ .,]\d{3})*(?:[.,]\d{1,2})?"
+    r"|\d+(?:[ .,]\d{3})*(?:[.,]\d{1,2})?\s?(?:\u20ac|\$|(?:USD|EUR|MAD|DH)\b))",
     re.IGNORECASE,
 )
 
@@ -22,7 +26,10 @@ def enrich_and_bundle(
     classification: ClassificationResult,
 ) -> ProcessedBundle:
     lower_text = record.full_text.lower()
-    keywords_found = [kw for kw in record.keywords if kw.lower() in lower_text]
+    keywords_found = [
+        kw for kw in record.keywords
+        if re.search(rf"(?<!\w){re.escape(kw.lower())}(?!\w)", lower_text)
+    ]
     extracted_prices = PRICE_PATTERN.findall(record.full_text)
     summary = _build_summary(record.full_text)
 
@@ -45,6 +52,7 @@ def enrich_and_bundle(
         "topic_scores": classification.topic_scores,
         "keywords_found": keywords_found,
         "extracted_prices": extracted_prices,
+        "entities": extract_entities(record.full_text),
         "price": record.price,
         "currency": record.currency,
         "published_at": record.published_at.isoformat() if record.published_at else None,
