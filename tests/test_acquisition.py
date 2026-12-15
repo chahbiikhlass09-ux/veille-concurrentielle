@@ -4,6 +4,7 @@ from src.acquisition.collector import collect
 from src.acquisition.crawler import extract_urls
 from src.acquisition.scraper import scrape
 from src.acquisition.api_connector import fetch_from_api
+from src.acquisition.resources import resource_to_raw_document
 from src.common.models import Source
 
 def test_collect_local_feed():
@@ -79,3 +80,20 @@ def test_fetch_from_api_network_error(mock_get):
     mock_get.side_effect = Exception("Network Error")
     docs = fetch_from_api("https://api.example.com/news")
     assert docs == []
+
+@patch('src.acquisition.resources.requests.get')
+def test_resource_csv(mock_get):
+    mock_response = Mock()
+    mock_response.text = "name,age\nAlice,30\nBob,25"
+    mock_response.raise_for_status = Mock()
+    mock_get.return_value = mock_response
+    
+    doc = resource_to_raw_document("https://example.com/data.csv", 'csv', 'test')
+    assert doc is not None
+    assert "Alice" in doc.content
+
+@patch('src.acquisition.resources.requests.get')
+def test_resource_image(mock_get):
+    doc = resource_to_raw_document("https://example.com/logo.png", 'image', 'test')
+    assert doc is not None
+    assert "[Image]" in doc.content
