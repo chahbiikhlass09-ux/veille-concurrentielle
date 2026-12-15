@@ -1,3 +1,12 @@
 feedparser
 streamlit
 pytest
+requests
+beautifulsoup4
+pydantic
+python-dotenv
+pymongo
+psycopg[binary]
+spacy
+
+boto3
