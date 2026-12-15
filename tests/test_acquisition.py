@@ -19,8 +19,14 @@ def test_collect_invalid_url():
     result = collect(source)
     assert isinstance(result, list)
 
+@patch('src.acquisition.crawler.time.sleep')
+@patch('src.acquisition.crawler.RobotFileParser')
 @patch('src.acquisition.crawler.requests.get')
-def test_extract_urls_success(mock_get):
+def test_extract_urls_success(mock_get, mock_rp_class, mock_sleep):
+    mock_rp = Mock()
+    mock_rp.can_fetch.return_value = True
+    mock_rp_class.return_value = mock_rp
+
     mock_response = Mock()
     mock_response.text = '<html><body><a href="/page1">Link 1</a><a href="https://other.com">External</a></body></html>'
     mock_response.raise_for_status = Mock()
@@ -30,9 +36,16 @@ def test_extract_urls_success(mock_get):
     
     assert "https://example.com/page1" in urls
     assert "https://other.com" not in urls
+    mock_sleep.assert_called_once()
 
+@patch('src.acquisition.crawler.time.sleep')
+@patch('src.acquisition.crawler.RobotFileParser')
 @patch('src.acquisition.crawler.requests.get')
-def test_extract_urls_network_error(mock_get):
+def test_extract_urls_network_error(mock_get, mock_rp_class, mock_sleep):
+    mock_rp = Mock()
+    mock_rp.can_fetch.return_value = True
+    mock_rp_class.return_value = mock_rp
+
     mock_get.side_effect = Exception("Network Error")
     urls = extract_urls("https://example.com")
     assert urls == []
@@ -97,3 +110,15 @@ def test_resource_image(mock_get):
     doc = resource_to_raw_document("https://example.com/logo.png", 'image', 'test')
     assert doc is not None
     assert "[Image]" in doc.content
+
+@patch('src.acquisition.crawler.time.sleep')
+@patch('src.acquisition.crawler.RobotFileParser')
+@patch('src.acquisition.crawler.requests.get')
+def test_extract_urls_blocked_by_robots(mock_get, mock_rp_class, mock_sleep):
+    mock_rp = Mock()
+    mock_rp.can_fetch.return_value = False
+    mock_rp_class.return_value = mock_rp
+    
+    urls = extract_urls("https://example.com/secret")
+    assert urls == []
+    mock_get.assert_not_called()
