@@ -3,6 +3,7 @@ from unittest.mock import patch, Mock
 from src.acquisition.collector import collect
 from src.acquisition.crawler import extract_urls
 from src.acquisition.scraper import scrape
+from src.acquisition.api_connector import fetch_from_api
 from src.common.models import Source
 
 def test_collect_local_feed():
@@ -54,3 +55,27 @@ def test_scrape_network_error(mock_get):
     mock_get.side_effect = Exception("Network Error")
     doc = scrape("https://example.com/page1")
     assert doc is None
+
+@patch('src.acquisition.api_connector.requests.get')
+def test_fetch_from_api_success(mock_get):
+    mock_response = Mock()
+    mock_response.json.return_value = {
+        'articles': [
+            {'title': 'Titre 1', 'description': 'Contenu 1', 'url': 'http://test.com/1', 'publishedAt': '2023-01-01'},
+            {'title': 'Titre 2', 'description': 'Contenu 2', 'url': 'http://test.com/2', 'publishedAt': '2023-01-02'}
+        ]
+    }
+    mock_response.raise_for_status = Mock()
+    mock_get.return_value = mock_response
+
+    docs = fetch_from_api("https://api.example.com/news", source_name="test_api")
+
+    assert len(docs) == 2
+    assert docs[0].title == 'Titre 1'
+    assert docs[0].source == 'test_api'
+
+@patch('src.acquisition.api_connector.requests.get')
+def test_fetch_from_api_network_error(mock_get):
+    mock_get.side_effect = Exception("Network Error")
+    docs = fetch_from_api("https://api.example.com/news")
+    assert docs == []
