@@ -1,6 +1,5 @@
 import logging
 import feedparser
-
 from src.common.models import RawDocument, Source
 
 logger = logging.getLogger(__name__)
