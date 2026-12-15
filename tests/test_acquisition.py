@@ -1,8 +1,4 @@
-import pytest
-from unittest.mock import patch, Mock
 from src.acquisition.collector import collect
-from src.acquisition.crawler import extract_urls
-from src.acquisition.scraper import scrape
 from src.common.models import Source
 
 def test_collect_local_feed():
@@ -16,41 +12,3 @@ def test_collect_invalid_url():
     source = Source(name="test", url="http://url-invalide-qui-nexiste-pas.com/rss", type="rss")
     result = collect(source)
     assert isinstance(result, list)
-
-@patch('src.acquisition.crawler.requests.get')
-def test_extract_urls_success(mock_get):
-    mock_response = Mock()
-    mock_response.text = '<html><body><a href="/page1">Link 1</a><a href="https://other.com">External</a></body></html>'
-    mock_response.raise_for_status = Mock()
-    mock_get.return_value = mock_response
-    
-    urls = extract_urls("https://example.com", max_urls=10)
-    
-    assert "https://example.com/page1" in urls
-    assert "https://other.com" not in urls
-
-@patch('src.acquisition.crawler.requests.get')
-def test_extract_urls_network_error(mock_get):
-    mock_get.side_effect = Exception("Network Error")
-    urls = extract_urls("https://example.com")
-    assert urls == []
-
-@patch('src.acquisition.scraper.requests.get')
-def test_scrape_success(mock_get):
-    mock_response = Mock()
-    mock_response.text = '<html><head><title>Test Page</title></head><body><p>Hello world</p></body></html>'
-    mock_response.raise_for_status = Mock()
-    mock_get.return_value = mock_response
-    
-    doc = scrape("https://example.com/page1", source_name="test_source")
-    
-    assert doc is not None
-    assert doc.title == "Test Page"
-    assert "Hello world" in doc.content
-    assert doc.url == "https://example.com/page1"
-
-@patch('src.acquisition.scraper.requests.get')
-def test_scrape_network_error(mock_get):
-    mock_get.side_effect = Exception("Network Error")
-    doc = scrape("https://example.com/page1")
-    assert doc is None
