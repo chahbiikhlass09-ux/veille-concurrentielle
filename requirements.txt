@@ -3,6 +3,7 @@ streamlit
 pytest
 requests
 beautifulsoup4
+lxml
 pydantic
 python-dotenv
 pymongo
@@ -10,3 +11,10 @@ psycopg[binary]
 spacy
 
 boto3
+pypdf
+python-docx
+openpyxl
+
+pymupdf
+pytesseract
+pillow

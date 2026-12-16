@@ -1,7 +1,7 @@
 """Data storage: ONE class used by both the pipeline and the web app.
 
 raw data        -> data lake (SeaweedFS, S3 API)
-processed data  -> MongoDB (documents) and PostgreSQL (records, history)
+processed data  -> MongoDB only: collections documents, records and history
 A local JSON file is used when a service is not available.
 """
 import hashlib
@@ -18,20 +18,6 @@ from src.common.models import CleanDocument, RawDocument
 ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS structured_records (
-    record_id TEXT PRIMARY KEY, watch_id TEXT NOT NULL, content_hash TEXT NOT NULL,
-    source_name TEXT NOT NULL, source_type TEXT NOT NULL, source_url TEXT,
-    competitor TEXT, primary_topic TEXT NOT NULL,
-    topics JSONB NOT NULL DEFAULT '[]'::jsonb, price DOUBLE PRECISION, currency TEXT,
-    published_at TIMESTAMPTZ, recorded_at TIMESTAMPTZ NOT NULL,
-    processed_at TIMESTAMPTZ NOT NULL);
-CREATE TABLE IF NOT EXISTS historical_snapshots (
-    snapshot_id SERIAL PRIMARY KEY, record_id TEXT NOT NULL, watch_id TEXT NOT NULL,
-    content_hash TEXT NOT NULL, primary_topic TEXT NOT NULL,
-    price DOUBLE PRECISION, currency TEXT, snapshot_at TIMESTAMPTZ NOT NULL);
-"""
-
 RECORD_FIELDS = ("record_id", "watch_id", "content_hash", "source_name", "source_type",
                  "source_url", "competitor", "primary_topic", "topics", "price", "currency",
                  "published_at", "recorded_at", "processed_at")
@@ -43,15 +29,10 @@ def short_hash(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
-def insert_sql(table, fields):
-    values = ", ".join(f"%({f})s" for f in fields)
-    return f"INSERT INTO {table} ({', '.join(fields)}) VALUES ({values})"
-
-
 class Storage:
     def __init__(self, path=None, dry_run=False):
         self.path = Path(path or ROOT / "data" / "local" / "veille.json")
-        self.mongo = self.db = self.pg = self.s3 = None
+        self.mongo = self.db = self.s3 = None
         if path is None and not dry_run:
             self._connect()
 
@@ -65,19 +46,12 @@ class Storage:
                 self.mongo = MongoClient(os.getenv("MONGO_URI"), serverSelectionTimeoutMS=2000)
                 self.mongo.admin.command("ping")
                 self.db = self.mongo[os.getenv("MONGO_DB", "veille_ci")]
+                self.db["documents"].create_index("watch_id")
+                self.db["records"].create_index("watch_id")
+                self.db["history"].create_index("record_id")
         except Exception as exc:
             self.db = None
             print(f"[STORAGE WARNING] MongoDB unavailable ({exc})")
-        try:
-            if os.getenv("POSTGRES_DSN"):
-                import psycopg
-
-                self.pg = psycopg.connect(os.getenv("POSTGRES_DSN"), connect_timeout=2)
-                self.pg.execute(SCHEMA)
-                self.pg.commit()
-        except Exception as exc:
-            self.pg = None
-            print(f"[STORAGE WARNING] PostgreSQL unavailable ({exc})")
         if os.getenv("MONGO_URI"):
             try:
                 self.s3 = self._connect_data_lake()
@@ -171,7 +145,7 @@ class Storage:
         record = {f: row[f] for f in RECORD_FIELDS}
         snapshot = {f: row[f] for f in SNAPSHOT_FIELDS}
 
-        if self.db is None or self.pg is None:
+        if self.db is None:
             local = self._read()
             local["documents"][bundle.record_id] = document
             local["records"][bundle.record_id] = record
@@ -180,13 +154,9 @@ class Storage:
             return
 
         self.db["documents"].replace_one({"_id": document["_id"]}, document, upsert=True)
-        record["topics"] = json.dumps(record["topics"], ensure_ascii=False)
-        updates = ", ".join(f"{f} = EXCLUDED.{f}" for f in RECORD_FIELDS[1:])
-        with self.pg.cursor() as cur:
-            cur.execute(insert_sql("structured_records", RECORD_FIELDS)
-                        + f" ON CONFLICT (record_id) DO UPDATE SET {updates}", record)
-            cur.execute(insert_sql("historical_snapshots", SNAPSHOT_FIELDS), snapshot)
-        self.pg.commit()
+        self.db["records"].replace_one(
+            {"_id": bundle.record_id}, {"_id": bundle.record_id, **record}, upsert=True)
+        self.db["history"].insert_one(snapshot)
 
     def load_clean(self) -> list[CleanDocument]:
         """Documents shown by the web app."""
@@ -204,5 +174,3 @@ class Storage:
     def close(self):
         if self.mongo is not None:
             self.mongo.close()
-        if self.pg is not None:
-            self.pg.close()
