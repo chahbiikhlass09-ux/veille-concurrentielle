@@ -1,5 +1,7 @@
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -45,3 +47,29 @@ class ProcessedBundle(BaseModel):
     currency: str | None
     published_at: datetime | None
     recorded_at: datetime
+
+
+@dataclass
+class Source:
+    name: str
+    url: str
+    type: str = "rss"
+
+
+@dataclass
+class RawDocument:
+    source: str
+    url: str
+    title: str
+    content: str
+    published: str = ""
+
+
+@dataclass
+class CleanDocument:
+    source: str
+    url: str
+    title: str
+    content: str
+    published: str = ""
+    keywords: list = field(default_factory=list)

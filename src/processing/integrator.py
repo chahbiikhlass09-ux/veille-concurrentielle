@@ -1,9 +1,9 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
-from common.models  import RawIngestionItem
-from processing.cleaner import clean_text
-from processing.deduplicator import canonicalize_url
+from src.common.models  import RawIngestionItem
+from src.processing.cleaner import clean_text
+from src.processing.deduplicator import canonicalize_url
 
 
 @dataclass
@@ -41,7 +41,8 @@ def integrate_item(
     if not competitor and "competitor" in item.raw_payload.extra:
         competitor = str(item.raw_payload.extra["competitor"])
 
-    record_id = f"{item.watch_id}_{sequence_index:05d}_{content_hash[:8]}"
+    # identifiant stable : il dépend du contenu, pas de la position dans le fichier
+    record_id = f"{item.watch_id}_{content_hash[:16]}"
 
     return IntegratedRecord(
         record_id=record_id,

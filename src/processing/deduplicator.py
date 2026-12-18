@@ -1,6 +1,6 @@
 import hashlib
 from urllib.parse import urlparse, urlunparse
-from processing.cleaner import normalize_for_comparison
+from src.processing.cleaner import normalize_for_comparison
 
 
 def canonicalize_url(url: str | None) -> str | None:
