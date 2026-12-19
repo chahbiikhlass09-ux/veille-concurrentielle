@@ -7,12 +7,15 @@ from pathlib import Path
 import streamlit as st
 
 from src.intelligence.competitors import llm_swot_from_bundles
+from src.intelligence.demo_data import make_demo_bundles
 from src.intelligence.report import analyze_processed_bundles
 from src.pipeline import ROOT, run_pipeline
 
 st.set_page_config(page_title="Intelligence - membre 4", layout="wide")
 st.title("Veille concurrentielle — Couche Intelligence")
-st.caption("Démonstration à partir du jeu de données fictif fourni par le projet.")
+st.caption("Démonstration pédagogique — les entreprises et articles des exemples sont entièrement fictifs.")
+source_choice = st.radio("Données affichées", ["Exemple enrichi (recommandé)", "Exemple original du pipeline"], horizontal=True)
+st.info("Les données sont fictives. Les liens example.org ne sont pas de vraies sources d’information.")
 
 @st.cache_data(show_spinner="Analyse des données...")
 def load_data() -> list[dict]:
@@ -20,7 +23,7 @@ def load_data() -> list[dict]:
 
 
 try:
-    bundles = load_data()
+    bundles = make_demo_bundles() if source_choice.startswith("Exemple enrichi") else load_data()
     report = analyze_processed_bundles(bundles)
 except Exception as exc:
     st.error(f"Impossible de charger la démonstration : {exc}")
@@ -35,7 +38,7 @@ if weekly:
          "Statut": values["status"]}
         for week, terms in weekly.items() for keyword, values in terms.items()
     ]
-    st.dataframe(rows, use_container_width=True)
+    st.dataframe(rows, width="stretch")
     for keyword in sorted({key for terms in weekly.values() for key in terms}):
         st.subheader(f"Évolution : {keyword}")
         st.line_chart(
