@@ -132,3 +132,17 @@ des hypothèses à confirmer par lecture des articles. Le LLM valide la présenc
 d'identifiants de sources, pas la véracité sémantique de chaque conclusion.
 Les tests logiciels ne remplacent pas un essai avec Ollama réel ni une
 démonstration commune dans Streamlit.
+
+## Interface graphique indépendante pour la soutenance
+
+Sans modifier le code de la Présentation (membre 5), le membre 4 peut afficher
+les graphiques de mots-clés, les profils de concurrents, les prix et les SWOT :
+
+```powershell
+python -m streamlit run src/intelligence/demo_app.py
+```
+
+La page utilise le jeu de données fictif fourni et fonctionne sans LLM.
+Le bouton « Générer la SWOT avec le LLM » requiert un véritable serveur Ollama.
+Pour le projet complet, le membre 5 peut réutiliser `analyze_processed_bundles`
+dans l'interface principale après accord du groupe.
