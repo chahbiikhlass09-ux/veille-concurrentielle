@@ -38,7 +38,11 @@ if weekly:
     st.dataframe(rows, use_container_width=True)
     for keyword in sorted({key for terms in weekly.values() for key in terms}):
         st.subheader(f"Évolution : {keyword}")
-        st.line_chart(\n            [{"Semaine": week, "Mentions": values[keyword]["count"]}\n             for week, values in weekly.items()],\n            x="Semaine", y="Mentions",\n        )
+        st.line_chart(
+            [{"Semaine": week, "Mentions": values[keyword]["count"]}
+             for week, values in weekly.items()],
+            x="Semaine", y="Mentions",
+        )
 else:
     st.info("Aucune date avec mot-clé n'a été trouvée dans l'échantillon.")
 
