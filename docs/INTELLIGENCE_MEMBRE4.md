@@ -19,7 +19,7 @@ y compris au passage de l'année ISO.
 `weekly_trend_changes(trends, stable_threshold_pct=20.0)` :
 pour chaque mot-clé et chaque semaine :
 `count`, `previous_count`, `change`, `pct_change`, `status`.
-Les statuts sont `initial`, `hausse`, `baisse` et `stable`.
+Les statuts sont `initial`, `nouveau` (après zéro), `hausse`, `baisse` et `stable`.
 La variation en pourcentage vaut `None` si la référence est nulle.
 Le seuil 20 % est **une proposition à valider en équipe**.
 
