@@ -81,7 +81,7 @@ def weekly_trend_changes(
             elif count == before:
                 status = "stable"
             elif before == 0:
-                status = "hausse"
+                status = "nouveau"
             elif abs(pct) <= stable_threshold_pct:
                 status = "stable"
             else:
