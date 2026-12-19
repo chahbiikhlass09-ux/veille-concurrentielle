@@ -60,7 +60,9 @@ def test_swot_par_regles_cite_documents():
 
 
 def test_swot_sans_preuves_reste_vide():
-    result = rule_based_swot("Acme", [bundle("a1", "Acme", "Général", content="Bonjour.")])
+    record = bundle("a1", "Acme", "Général", content="Bonjour.")
+    record["document_record"]["title"] = "Message neutre"
+    result = rule_based_swot("Acme", [record])
     assert all(not v for v in result["swot"].values())
 
 
