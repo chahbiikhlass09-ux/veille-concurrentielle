@@ -81,3 +81,54 @@ Il s'agit de données **fictives**, uniquement pour démonstration.
 2. Résultat de `python -m pytest` dans VS Code.
 3. Exemple de SWOT avec identifiants et URLs des preuves (Ollama réellement démarré).
 4. Pull Request validée et intégration testée dans le projet commun.
+
+
+## Analyse complète des données traitées (I7-I16)
+
+Le module `src/intelligence/report.py` consomme directement les
+`ProcessedBundle` (ou leurs dictionnaires `model_dump(mode="json")`)
+retournés par `run_pipeline()`. Il produit, sans changer le pipeline partagé :
+
+- `weekly_keyword_counts` : nombres de mentions par semaine ;
+- `weekly_keyword_changes` : semaines manquantes, variation et statut ;
+- `competitors` : profils de concurrents (nombre de documents, mots-clés,
+  thèmes, dernière publication, prix par devise, références des sources) ;
+- `swot_by_competitor` : signaux par règles simples, appuyés par des sources.
+
+Pour un concurrent donné, le module `src/intelligence/competitors.py`
+propose également `llm_swot_from_bundles(...)`, qui demande au modèle local
+un SWOT structuré. Les documents ne sont pas envoyés à un service distant.
+
+**Démo recommandée pour la réunion :**
+
+```powershell
+python -m pytest
+python -m src.intelligence.demo
+```
+
+La deuxième commande exécute le pipeline **en mode dry-run** sur les données
+fictives de `data/samples/sample_raw.json`, puis affiche les résultats
+Intelligence au format JSON. Ne pas présenter ces données comme des informations
+réelles sur des concurrents.
+
+Pour une démonstration facultative du véritable LLM local, démarrer Ollama,
+télécharger `llama3.2`, puis exécuter :
+
+```powershell
+python -m src.intelligence.demo --llm
+```
+
+Si Ollama est absent, le démonstrateur affichera une erreur pour cette section
+sans empêcher les analyses quantitatives.
+
+**À intégrer avec la Présentation :** Membre 5 peut importer
+`from src.intelligence.report import analyze_processed_bundles`
+et appeler cette fonction sur le résultat de `run_pipeline(...)`.
+L'intégration à l'application Streamlit n'est pas effectuée dans cette branche,
+car `src/presentation/app.py` est un fichier du membre 5.
+
+**Limites :** Les catégories SWOT suggérées à partir de mots-clés sont seulement
+des hypothèses à confirmer par lecture des articles. Le LLM valide la présence
+d'identifiants de sources, pas la véracité sémantique de chaque conclusion.
+Les tests logiciels ne remplacent pas un essai avec Ollama réel ni une
+démonstration commune dans Streamlit.
