@@ -34,7 +34,7 @@ def test_variations_et_statuts():
     assert result["2026-W50"]["AI"]["pct_change"] == 100.0
     assert result["2026-W50"]["AI"]["status"] == "hausse"
     assert result["2026-W50"]["cloud"]["pct_change"] is None
-    assert result["2026-W50"]["cloud"]["status"] == "hausse"
+    assert result["2026-W50"]["cloud"]["status"] == "nouveau"
     assert result["2026-W51"]["AI"]["status"] == "baisse"
     assert result["2026-W51"]["cloud"]["status"] == "stable"
 
