@@ -1,33 +1,31 @@
-"""Démonstration autonome de la couche Intelligence, sans services externes.
+"""Démonstration de la couche Intelligence, sans services externes.
 
-Commande : python -m src.intelligence.demo
-Option : python -m src.intelligence.demo --llm (Ollama local nécessaire)
+python -m src.intelligence.demo
+python -m src.intelligence.demo --llm   # Ollama local (optionnel)
 """
 import argparse
 import json
-from pathlib import Path
 
-from src.intelligence.competitors import (
-    compare_competitors, llm_swot_from_bundles, rule_based_swot,
-)
+from src.intelligence.competitors import llm_swot_from_bundles
+from src.intelligence.report import analyze_processed_bundles
 from src.pipeline import ROOT, run_pipeline
 
 
 def demo(*, use_llm: bool = False) -> dict:
-    """Exécute le pipeline sur le jeu de démonstration puis analyse ses résultats."""
+    """Génère des données traitées et les analyse, sans modifier les couches communes."""
     sample = ROOT / "data" / "samples" / "sample_raw.json"
     bundles = run_pipeline(sample, dry_run=True)
-    comparison = compare_competitors(bundles)
-    analyses = {}
-    for item in comparison["competitors"]:
-        competitor = item["competitor"]
-        analyses[competitor] = {"rules": rule_based_swot(competitor, bundles)}
-        if use_llm:
+    result = analyze_processed_bundles(bundles)
+    if use_llm:
+        result["llm_swot_by_competitor"] = {}
+        for profile in result["competitors"]["competitors"]:
+            competitor = profile["competitor"]
             try:
-                analyses[competitor]["llm"] = llm_swot_from_bundles(competitor, bundles)
+                result["llm_swot_by_competitor"][competitor] = llm_swot_from_bundles(
+                    competitor, bundles
+                )
             except (ValueError, OSError) as exc:
-                analyses[competitor]["llm_error"] = str(exc)
-    result = {"comparison": comparison, "swot": analyses}
+                result["llm_swot_by_competitor"][competitor] = {"error": str(exc)}
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return result
 
