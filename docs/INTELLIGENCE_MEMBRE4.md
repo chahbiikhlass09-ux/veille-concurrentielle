@@ -146,3 +146,17 @@ La page utilise le jeu de données fictif fourni et fonctionne sans LLM.
 Le bouton « Générer la SWOT avec le LLM » requiert un véritable serveur Ollama.
 Pour le projet complet, le membre 5 peut réutiliser `analyze_processed_bundles`
 dans l'interface principale après accord du groupe.
+
+## Jeu fictif enrichi pour les captures
+
+La page `demo_app.py` ouvre désormais par défaut « Exemple enrichi
+(recommandé) ». Il contient **deux entreprises fictives**, **quatre semaines**,
+des évolutions visibles et des signaux de SWOT associés à des références.
+Le mode « Exemple original du pipeline » conserve l'échantillon fourni par
+le groupe pour vérifier le fonctionnement du vrai pipeline. Les deux sont
+explicitement étiquetés comme fictifs : les URLs `example.org` ne prouvent
+aucun fait réel.
+
+Après une modification publiée sur GitHub, sur le PC Windows : arrêter
+Streamlit avec Ctrl+C dans le terminal, lancer `git pull`, puis relancer
+`python -m streamlit run src/intelligence/demo_app.py`.
