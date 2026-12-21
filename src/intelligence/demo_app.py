@@ -85,6 +85,12 @@ else:
     if st.button("Générer la SWOT avec le LLM"):
         try:
             generated = llm_swot_from_bundles(selected, bundles)
+            st.warning("Attention : il s'agit de propositions générées par IA, pas de conclusions vérifiées. Un identifiant de source valide ne prouve pas que la phrase est fidèle au texte.")
+            article_by_id = {
+                str(row.get("record_id") or (row.get("document_record") or {}).get("record_id")):
+                    (row.get("document_record") or {}).get("clean_text", "")
+                for row in bundles
+            }
             dropped = generated.get("dropped_unsupported_findings", 0)
             if dropped:
                 st.warning(f"{dropped} proposition(s) sans référence valide ont été écartées.")
@@ -96,8 +102,9 @@ else:
                 for finding in generated["swot"][category]:
                     st.write(finding["statement"])
                     for source_id in finding["source_ids"]:
-                        st.caption(f"Preuve : {generated['sources'][source_id]['title']} — "
+                        st.caption(f"Source déclarée : {generated['sources'][source_id]['title']} — "
                                    f"{generated['sources'][source_id]['url']}")
-            st.caption("Résultat du LLM : à relire et vérifier dans chaque article.")
+                        st.caption(f"Texte réel de l'exemple : {article_by_id.get(source_id, 'Indisponible')}")
+            st.caption("Vérifiez que chaque conclusion correspond exactement au texte réel de l’article. Les données de démonstration sont fictives.")
         except (ValueError, OSError) as exc:
             st.error(f"Impossible de générer la SWOT : {exc}")
