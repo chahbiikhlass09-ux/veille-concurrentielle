@@ -187,3 +187,14 @@ La proposition originale reste consultable dans un panneau replié, explicitemen
 marqué « non vérifiée ». Un identifiant de source valide ne prouve pas que
 l'interprétation ou la catégorie SWOT soit correcte. Pour la soutenance, bien
 préciser que les articles et entreprises de la démonstration sont fictifs.
+
+## Contrôle complémentaire des catégories SWOT
+
+Un petit LLM peut placer « innovation » dans *Faiblesses* ou une hausse de prix
+sous *Forces*. La démo applique désormais un **filtre conservateur par termes
+explicites** à chaque extrait, élimine les références sans correspondance
+à la catégorie et déduplique par couple (catégorie, document). Les textes
+originaux sont prioritaires ; l'interprétation libre reste masquée.
+
+**Attention :** ce filtre n'est pas une validation sémantique et peut écarter
+ou accepter des cas ambigus. Il ne remplace pas une revue humaine.
