@@ -103,29 +103,29 @@ else:
             generated = llm_state["result"]
             st.success("Réponse du modèle reçue et analysée.")
             st.warning("Attention : il s'agit de propositions générées par IA, pas de conclusions vérifiées. Un identifiant de source valide ne prouve pas que la phrase est fidèle au texte.")
-        article_by_id = {
-            str(row.get("record_id") or (row.get("document_record") or {}).get("record_id")):
-                (row.get("document_record") or {}).get("clean_text", "")
-            for row in bundles
-        }
-        dropped = generated.get("dropped_unsupported_findings", 0)
-        if dropped:
-            st.warning(f"{dropped} proposition(s) sans référence valide ont été écartées.")
-        if not any(generated["swot"].values()):
-            st.info("Le modèle n'a produit aucune conclusion avec une référence valide. Les sources n'ont pas été inventées.")
-        reviewed, rejected = review_llm_categories(generated["swot"], article_by_id)
-        if rejected:
-            st.warning(f"{rejected} référence(s) ont été écartées : leur texte ne contient aucun signal de la catégorie proposée.")
-        for category, label in [("strengths", "Forces"), ("weaknesses", "Faiblesses"),
-                                ("opportunities", "Opportunités"), ("threats", "Menaces")]:
-            st.subheader(label)
-            if not reviewed[category]:
-                st.info("Aucun signal de cette catégorie soutenu par les règles explicites.")
-            for item in reviewed[category]:
-                source_id = item["source_id"]
-                st.write(f"> {item['source_text']}")
-                source = generated["sources"][source_id]
-                st.caption(f"Exemple fictif : {source['title']} — {source['url']}")
-                with st.expander("Suggestion originale du LLM (non vérifiée)"):
-                    st.write(item["llm_statement"])
-        st.caption("Filtrage automatique par mots-clés uniquement : une classification conservée reste à vérifier humainement. Les données sont fictives.")
+            article_by_id = {
+                str(row.get("record_id") or (row.get("document_record") or {}).get("record_id")):
+                    (row.get("document_record") or {}).get("clean_text", "")
+                for row in bundles
+            }
+            dropped = generated.get("dropped_unsupported_findings", 0)
+            if dropped:
+                st.warning(f"{dropped} proposition(s) sans référence valide ont été écartées.")
+            if not any(generated["swot"].values()):
+                st.info("Le modèle n'a produit aucune conclusion avec une référence valide. Les sources n'ont pas été inventées.")
+            reviewed, rejected = review_llm_categories(generated["swot"], article_by_id)
+            if rejected:
+                st.warning(f"{rejected} référence(s) ont été écartées : leur texte ne contient aucun signal de la catégorie proposée.")
+            for category, label in [("strengths", "Forces"), ("weaknesses", "Faiblesses"),
+                                    ("opportunities", "Opportunités"), ("threats", "Menaces")]:
+                st.subheader(label)
+                if not reviewed[category]:
+                    st.info("Aucun signal de cette catégorie soutenu par les règles explicites.")
+                for item in reviewed[category]:
+                    source_id = item["source_id"]
+                    st.write(f"> {item['source_text']}")
+                    source = generated["sources"][source_id]
+                    st.caption(f"Exemple fictif : {source['title']} — {source['url']}")
+                    with st.expander("Suggestion originale du LLM (non vérifiée)"):
+                        st.write(item["llm_statement"])
+            st.caption("Filtrage automatique par mots-clés uniquement : une classification conservée reste à vérifier humainement. Les données sont fictives.")
