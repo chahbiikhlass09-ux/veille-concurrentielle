@@ -100,11 +100,19 @@ else:
                                     ("opportunities", "Opportunités"), ("threats", "Menaces")]:
                 st.subheader(label)
                 for finding in generated["swot"][category]:
-                    st.write(finding["statement"])
+                    # Le LLM classe les signaux, mais son texte libre peut halluciner :
+                    # mettre en avant la citation originale plutôt que l'interprétation.
+                    st.write("**Signal proposé par l'IA — vérifier la catégorie :**")
                     for source_id in finding["source_ids"]:
-                        st.caption(f"Source déclarée : {generated['sources'][source_id]['title']} — "
+                        source_text = article_by_id.get(source_id)
+                        if source_text:
+                            st.write(f"> {source_text}")
+                        else:
+                            st.warning("Extrait source indisponible : ne pas valider ce signal.")
+                        st.caption(f"Document fictif : {generated['sources'][source_id]['title']} — "
                                    f"{generated['sources'][source_id]['url']}")
-                        st.caption(f"Texte réel de l'exemple : {article_by_id.get(source_id, 'Indisponible')}")
-            st.caption("Vérifiez que chaque conclusion correspond exactement au texte réel de l’article. Les données de démonstration sont fictives.")
+                    with st.expander("Interprétation brute du LLM (non vérifiée)"):
+                        st.write(finding["statement"])
+            st.caption("La catégorie a été suggérée par le LLM. Les passages affichés sont extraits du jeu fictif ; ils ne valident pas automatiquement la catégorie SWOT.")
         except (ValueError, OSError) as exc:
             st.error(f"Impossible de générer la SWOT : {exc}")

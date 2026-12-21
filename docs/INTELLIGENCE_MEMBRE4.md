@@ -177,3 +177,13 @@ Choisir un concurrent et cliquer **« Générer la SWOT avec le LLM »**.
 Si le petit modèle ne renvoie pas les quatre catégories attendues, le programme
 signale une erreur : cela ne signifie pas que les tests unitaires ont échoué.
 La génération réelle de SWOT doit être testée et vérifiée humainement.
+
+## Présentation des résultats LLM (mode prudent)
+
+Le modèle local propose une catégorie SWOT et cite des identifiants de documents.
+L'interface présente **en priorité le texte exact** du document cité, plutôt
+que de reprendre l'interprétation libre, potentiellement inventée, du LLM.
+La proposition originale reste consultable dans un panneau replié, explicitement
+marqué « non vérifiée ». Un identifiant de source valide ne prouve pas que
+l'interprétation ou la catégorie SWOT soit correcte. Pour la soutenance, bien
+préciser que les articles et entreprises de la démonstration sont fictifs.
