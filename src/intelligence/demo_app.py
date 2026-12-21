@@ -81,10 +81,23 @@ else:
     st.warning("SWOT indicative : toute conclusion doit être vérifiée dans les articles.")
 
     st.header("4. SWOT avec LLM local (optionnel)")
-    st.caption("Nécessite Ollama et llama3.2. Les données ne partent pas vers un service distant.")
+    st.caption("Modèle local : Ollama llama3.2:1b. Les données ne partent pas vers un service distant.")
     if st.button("Générer la SWOT avec le LLM"):
         try:
             generated = llm_swot_from_bundles(selected, bundles)
-            st.json(generated)
+            dropped = generated.get("dropped_unsupported_findings", 0)
+            if dropped:
+                st.warning(f"{dropped} proposition(s) sans référence valide ont été écartées.")
+            if not any(generated["swot"].values()):
+                st.info("Le modèle n'a produit aucune conclusion avec une référence valide. Les sources n'ont pas été inventées.")
+            for category, label in [("strengths", "Forces"), ("weaknesses", "Faiblesses"),
+                                    ("opportunities", "Opportunités"), ("threats", "Menaces")]:
+                st.subheader(label)
+                for finding in generated["swot"][category]:
+                    st.write(finding["statement"])
+                    for source_id in finding["source_ids"]:
+                        st.caption(f"Preuve : {generated['sources'][source_id]['title']} — "
+                                   f"{generated['sources'][source_id]['url']}")
+            st.caption("Résultat du LLM : à relire et vérifier dans chaque article.")
         except (ValueError, OSError) as exc:
-            st.error(f"Le modèle local n'est pas disponible : {exc}")
+            st.error(f"Impossible de générer la SWOT : {exc}")
