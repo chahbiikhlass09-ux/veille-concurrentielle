@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
+from socket import timeout as SocketTimeout
 from urllib.request import Request, urlopen
 
 CATEGORIES = ("strengths", "weaknesses", "opportunities", "threats")
@@ -27,7 +28,7 @@ class SWOTError(ValueError):
 def build_prompt(competitor: str, documents: list[EvidenceDocument]) -> str:
     """Réduit les erreurs d'identifiants des petits modèles, sans inventer de preuves."""
     sources = [
-        {"id": d.id, "title": d.title, "content": d.content[:1200]}
+        {"id": d.id, "title": d.title, "content": d.content[:500]}
         for d in documents
     ]
     example_id = documents[0].id
@@ -127,10 +128,19 @@ def ollama_generate(prompt: str, *, model: str = "llama3.2:1b",
     request = Request(url.rstrip("/") + "/api/generate", data=payload,
                       headers={"Content-Type": "application/json"})
     try:
-        with urlopen(request, timeout=120) as response:
+        with urlopen(request, timeout=300) as response:
             data = json.load(response)
-    except (URLError, HTTPError, TimeoutError, ValueError) as exc:
-        raise SWOTError("Serveur Ollama indisponible ou réponse invalide") from exc
+    except HTTPError as exc:
+        raise SWOTError(f"Ollama a refusé la requête (HTTP {exc.code}).") from exc
+    except (TimeoutError, SocketTimeout) as exc:
+        raise SWOTError("Ollama répond trop lentement (délai de 5 minutes dépassé).") from exc
+    except URLError as exc:
+        reason = str(exc.reason)
+        if "timed out" in reason.lower():
+            raise SWOTError("Ollama répond trop lentement (délai de 5 minutes dépassé).") from exc
+        raise SWOTError("Impossible de joindre Ollama sur localhost:11434.") from exc
+    except ValueError as exc:
+        raise SWOTError("Ollama a renvoyé une réponse JSON invalide.") from exc
     if not isinstance(data, dict) or not isinstance(data.get("response"), str):
         raise SWOTError("Format de réponse Ollama invalide")
     return data["response"]
