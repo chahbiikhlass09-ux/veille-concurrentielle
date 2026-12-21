@@ -72,7 +72,7 @@ def validate_swot(raw: str, documents: Iterable[EvidenceDocument]) -> dict[str, 
     return result
 
 
-def ollama_generate(prompt: str, *, model: str = "llama3.2",
+def ollama_generate(prompt: str, *, model: str = "llama3.2:1b",
                     url: str = "http://127.0.0.1:11434") -> str:
     """Client Ollama local, sans clé API."""
     if not (url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:")):

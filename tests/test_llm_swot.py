@@ -74,3 +74,10 @@ def test_prompt_protege_contre_les_instructions_d_articles():
 def test_categorie_supplementaire_rejetee():
     with pytest.raises(SWOTError):
         validate_swot(response(extra=[]), [DOC])
+
+
+def test_modele_local_par_defaut_est_le_modele_installe():
+    from inspect import signature
+    from src.intelligence.llm_swot import ollama_generate
+
+    assert signature(ollama_generate).parameters["model"].default == "llama3.2:1b"
