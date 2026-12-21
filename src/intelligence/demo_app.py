@@ -9,6 +9,7 @@ import streamlit as st
 from src.intelligence.competitors import llm_swot_from_bundles
 from src.intelligence.demo_data import make_demo_bundles
 from src.intelligence.report import analyze_processed_bundles
+from src.intelligence.llm_review import review_llm_categories
 from src.pipeline import ROOT, run_pipeline
 
 st.set_page_config(page_title="Intelligence - membre 4", layout="wide")
@@ -96,23 +97,21 @@ else:
                 st.warning(f"{dropped} proposition(s) sans référence valide ont été écartées.")
             if not any(generated["swot"].values()):
                 st.info("Le modèle n'a produit aucune conclusion avec une référence valide. Les sources n'ont pas été inventées.")
+            reviewed, rejected = review_llm_categories(generated["swot"], article_by_id)
+            if rejected:
+                st.warning(f"{rejected} référence(s) ont été écartées : leur texte ne contient aucun signal de la catégorie proposée.")
             for category, label in [("strengths", "Forces"), ("weaknesses", "Faiblesses"),
                                     ("opportunities", "Opportunités"), ("threats", "Menaces")]:
                 st.subheader(label)
-                for finding in generated["swot"][category]:
-                    # Le LLM classe les signaux, mais son texte libre peut halluciner :
-                    # mettre en avant la citation originale plutôt que l'interprétation.
-                    st.write("**Signal proposé par l'IA — vérifier la catégorie :**")
-                    for source_id in finding["source_ids"]:
-                        source_text = article_by_id.get(source_id)
-                        if source_text:
-                            st.write(f"> {source_text}")
-                        else:
-                            st.warning("Extrait source indisponible : ne pas valider ce signal.")
-                        st.caption(f"Document fictif : {generated['sources'][source_id]['title']} — "
-                                   f"{generated['sources'][source_id]['url']}")
-                    with st.expander("Interprétation brute du LLM (non vérifiée)"):
-                        st.write(finding["statement"])
-            st.caption("La catégorie a été suggérée par le LLM. Les passages affichés sont extraits du jeu fictif ; ils ne valident pas automatiquement la catégorie SWOT.")
+                if not reviewed[category]:
+                    st.info("Aucun signal de cette catégorie soutenu par les règles explicites.")
+                for item in reviewed[category]:
+                    source_id = item["source_id"]
+                    st.write(f"> {item['source_text']}")
+                    source = generated["sources"][source_id]
+                    st.caption(f"Exemple fictif : {source['title']} — {source['url']}")
+                    with st.expander("Suggestion originale du LLM (non vérifiée)"):
+                        st.write(item["llm_statement"])
+            st.caption("Filtrage automatique par mots-clés uniquement : une classification conservée reste à vérifier humainement. Les données sont fictives.")
         except (ValueError, OSError) as exc:
             st.error(f"Impossible de générer la SWOT : {exc}")
